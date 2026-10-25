@@ -1,0 +1,8 @@
+  *.o
+  *.out
+  fork_demo
+  cpu_stat
+  pc
+  hello
+  EOF
+
