@@ -59,18 +59,5 @@ WEBAPP_DB_USER=你的用户 WEBAPP_DB_PASS=你的密码 WEBAPP_DB_NAME=你的库
 - 安全：密码 **SHA256 + 随机盐** 存库；SQL 用 `mysql_real_escape_string` 转义；静态路径禁止 `..` 穿越；token 用随机 hex。
 - 并发：epoll ET + EPOLLONESHOT + `modfd`；线程池 worker 处理；`Connection: keep-alive` 支持；空闲连接 15s 超时回收（3×TIMESLOT）。
 
-## 已知简化 / 可继续改进
 
-- JSON 是**极简手写**（只支持扁平对象的字符串字段）；生产可换 `nlohmann/json`。
-- token 存**内存 map**（重启失效）；可改存 DB 或 Redis。
-- DB 用**单连接 + 互斥**；可换成连接池（参考 TinyWebServer `sql_connection_pool`）。
-- Reactor 下主线程**忙等 `improv`**（CPU 空转）；可改条件变量/事件通知。
-- 无 HTTPS、无优雅关闭（worker detach）、无单元测试；可作为后续改造点。
 
-## 面试可讲点
-
-1. epoll ET 为什么要读到 EAGAIN；EPOLLONESHOT + modfd 的作用。
-2. 半同步/半反应堆线程池；`append` + `sem`；`improv`/`timer_flag` 跨线程协作。
-3. HTTP 状态机三态（请求行→头部→正文）与转移条件；`Content-Length`；keep-alive。
-4. `mmap + writev` 零拷贝发送；定时器 `alarm+SIGALRM+自管道+升序链表`。
-5. 后端扩展：JSON REST API、MySQL 存储、密码加盐、防 SQL 注入/路径穿越、token 鉴权。
