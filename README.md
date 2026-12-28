@@ -1,6 +1,6 @@
 # Web — C++ 高并发 Web 服务器 + 留言板
 
-基于 TinyWebServer 架构精简重写的项目：**epoll(ET)+EPOLLONESHOT + 线程池(半同步/半反应堆) + HTTP/1.1 状态机 + mmap/writev + 定时器(alarm+自管道+升序链表)**，并扩展了 **JSON REST API + MySQL 存储 + 前端页面**。
+基于WebServer架构的项目：**epoll(ET)+EPOLLONESHOT + 线程池(半同步/半反应堆) + HTTP/1.1 状态机 + mmap/writev + 定时器(alarm+自管道+升序链表)**，并扩展了 **JSON REST API + MySQL 存储 + 前端页面**。
 
 ## 目录结构
 
