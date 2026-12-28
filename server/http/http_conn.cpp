@@ -11,6 +11,7 @@
 #include <map>
 #include <mutex>
 #include <random>
+#include <vector>
 
 #include "../util/json_util.h"
 #include "../db/db.h"
@@ -54,6 +55,32 @@ void modfd(int epollfd, int fd, int ev, int TRIGMode) {
     if (1 == TRIGMode) event.events = ev | EPOLLET | EPOLLONESHOT | EPOLLRDHUP;
     else               event.events = ev | EPOLLONESHOT | EPOLLRDHUP;
     epoll_ctl(epollfd, EPOLL_CTL_MOD, fd, &event);
+}
+
+// ---------- 关闭连接通知（worker → 主线程，经 pipe 唤醒；替代主线程忙等） ----------
+static std::mutex g_close_mtx;
+static std::vector<int> g_close_queue;
+static int g_close_fd = -1;
+
+void close_notify_init(int write_fd) { g_close_fd = write_fd; }
+
+std::vector<int> close_notify_take() {
+    std::vector<int> out;
+    std::lock_guard<std::mutex> lk(g_close_mtx);
+    out.swap(g_close_queue);
+    return out;
+}
+
+void http_conn::notify_close() {
+    {
+        std::lock_guard<std::mutex> lk(g_close_mtx);
+        g_close_queue.push_back(m_sockfd);
+    }
+    if (g_close_fd >= 0) {
+        char one = 1;
+        ssize_t n = ::write(g_close_fd, &one, 1);
+        (void)n;
+    }
 }
 
 // ---------- 登录 token（内存 map：token -> username） ----------

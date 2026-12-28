@@ -22,6 +22,7 @@
 #include <sys/uio.h>
 #include <string>
 #include <atomic>
+#include <vector>
 
 #include "../lock/locker.h"
 
@@ -51,6 +52,7 @@ public:
     void process();
     bool read_once();
     bool write();
+    void notify_close();             // worker 异步请求主线程关闭本连接
     sockaddr_in *get_address() { return &m_address; }
 
 public:
@@ -114,5 +116,8 @@ private:
     std::string m_ctype;
     int m_api_status;
 };
+
+void close_notify_init(int write_fd);
+std::vector<int> close_notify_take();
 
 #endif

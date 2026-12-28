@@ -106,6 +106,7 @@ void threadpool<T>::run() {
                 } else {
                     request->improv = 1;
                     request->timer_flag = 1;
+                    request->notify_close();   // 通知主线程异步关闭（不忙等）
                 }
             } else {                              // 写任务
                 if (request->write()) {
@@ -113,6 +114,7 @@ void threadpool<T>::run() {
                 } else {
                     request->improv = 1;
                     request->timer_flag = 1;
+                    request->notify_close();   // 通知主线程异步关闭（不忙等）
                 }
             }
         } else {                                  // 模拟 Proactor

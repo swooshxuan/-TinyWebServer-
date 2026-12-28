@@ -1,5 +1,6 @@
 #include "webserver.h"
 #include <cstring>
+#include <vector>
 
 WebServer::WebServer() {
     users = new http_conn[MAX_FD];
@@ -56,7 +57,7 @@ void WebServer::eventListen() {
         perror("bind");
         exit(1);
     }
-    if (listen(m_listenfd, 5) < 0) {
+    if (listen(m_listenfd, SOMAXCONN) < 0) {
         perror("listen");
         exit(1);
     }
@@ -73,6 +74,8 @@ void WebServer::eventListen() {
     assert(ret != -1);
     utils.setnonblocking(m_pipefd[1]);
     utils.addfd(m_epollfd, m_pipefd[0], false, 0);
+
+    close_notify_init(m_pipefd[1]);      // worker 通过该 pipe 写端通知主线程关闭连接
 
     utils.addsig(SIGPIPE, SIG_IGN);
     utils.addsig(SIGALRM, utils.sig_handler, false);
@@ -134,6 +137,15 @@ bool WebServer::dealwithsignal(bool &timeout, bool &stop_server) {
     else if (ret == 0) return false;
     else {
         for (int i = 0; i < ret; ++i) {
+            if (signals[i] == 1) {                 // worker 的关闭通知字节
+                std::vector<int> fds = close_notify_take();
+                for (size_t k = 0; k < fds.size(); ++k) {
+                    int fd = fds[k];
+                    if (fd >= 0 && fd < MAX_FD && users_timer[fd].timer)
+                        deal_timer(users_timer[fd].timer, fd);
+                }
+                continue;
+            }
             switch (signals[i]) {
             case SIGALRM: timeout = true; break;
             case SIGTERM: stop_server = true; break;
@@ -146,19 +158,9 @@ bool WebServer::dealwithsignal(bool &timeout, bool &stop_server) {
 void WebServer::dealwithread(int sockfd) {
     util_timer *timer = users_timer[sockfd].timer;
 
-    if (1 == m_actormodel) {                        // Reactor
+    if (1 == m_actormodel) {                        // Reactor（优化：去掉主线程忙等）
         if (timer) adjust_timer(timer);
         m_pool->append(users + sockfd, 0);
-        while (true) {
-            if (1 == users[sockfd].improv) {
-                if (1 == users[sockfd].timer_flag) {
-                    deal_timer(timer, sockfd);
-                    users[sockfd].timer_flag = 0;
-                }
-                users[sockfd].improv = 0;
-                break;
-            }
-        }
     } else {                                        // 模拟 Proactor
         if (users[sockfd].read_once()) {
             m_pool->append_p(users + sockfd);
@@ -172,19 +174,9 @@ void WebServer::dealwithread(int sockfd) {
 void WebServer::dealwithwrite(int sockfd) {
     util_timer *timer = users_timer[sockfd].timer;
 
-    if (1 == m_actormodel) {                        // Reactor
+    if (1 == m_actormodel) {                        // Reactor（优化：去掉主线程忙等）
         if (timer) adjust_timer(timer);
         m_pool->append(users + sockfd, 1);
-        while (true) {
-            if (1 == users[sockfd].improv) {
-                if (1 == users[sockfd].timer_flag) {
-                    deal_timer(timer, sockfd);
-                    users[sockfd].timer_flag = 0;
-                }
-                users[sockfd].improv = 0;
-                break;
-            }
-        }
     } else {                                        // 模拟 Proactor
         if (users[sockfd].write()) {
             if (timer) adjust_timer(timer);
