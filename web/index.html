@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C++ Web Server · 留言板</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>⚡ C++ Web Server</h1>
+      <p class="sub">epoll · 线程池 · HTTP 状态机 · 定时器 · JSON API · MySQL</p>
+    </header>
+
+    <section id="auth" class="card">
+      <h2>登录 / 注册</h2>
+      <input id="username" placeholder="用户名" autocomplete="username">
+      <input id="password" type="password" placeholder="密码" autocomplete="current-password">
+      <div class="row">
+        <button id="btn-login">登录</button>
+        <button id="btn-register" class="ghost">注册</button>
+      </div>
+      <p id="auth-msg" class="msg"></p>
+    </section>
+
+    <section id="board" class="card hidden">
+      <div class="board-head">
+        <span>当前用户：<b id="cur-user"></b></span>
+        <button id="btn-logout" class="ghost small">退出</button>
+      </div>
+      <textarea id="note-input" placeholder="写点什么..."></textarea>
+      <button id="btn-post">发布留言</button>
+      <p id="board-msg" class="msg"></p>
+      <ul id="notes"></ul>
+    </section>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
